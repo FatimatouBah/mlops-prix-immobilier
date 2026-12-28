@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./models:/app/models
+
+  api:
+    build: .
+    command: uvicorn api:app --app-dir src --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+      - ./reports:/app/reports
+      - ./models:/app/models
+    restart: unless-stopped

@@ -1,0 +1,24 @@
+{
+  "etapes": {
+    "lignes_brutes": 192963,
+    "apres_filtre_vente_et_logement": 69474,
+    "apres_regroupement_des_doublons": 60619,
+    "apres_ventes_a_un_seul_logement": 55380,
+    "apres_suppression_valeurs_manquantes": 54392,
+    "apres_suppression_aberrations": 53848
+  },
+  "lignes_finales": 53848,
+  "par_annee": {
+    "2022": 16938,
+    "2023": 12433,
+    "2024": 11340,
+    "2025": 13137
+  },
+  "prix_m2_median_par_annee": {
+    "2022": 3434,
+    "2023": 3327,
+    "2024": 3133,
+    "2025": 3152
+  },
+  "part_maisons": 0.501
+}

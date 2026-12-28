@@ -1,0 +1,48 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer les dependances
+        run: |
+          pip install -r requirements.txt
+          pip install fastapi==0.115.0 uvicorn==0.30.6 pydantic==2.9.2 httpx==0.27.2 pytest==8.3.3
+      - name: Tests automatiques (API, nettoyage, qualite du modele)
+        run: python -m pytest -q tests
+
+  deploiement:
+    needs: tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr 'A-Z' 'a-z')/api
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -t "$IMAGE:latest" -t "$IMAGE:${{ github.sha }}" .
+      - name: Test de fumee du conteneur
+        run: |
+          docker run -d --name api -p 8000:8000 "$IMAGE:latest" uvicorn api:app --app-dir src --host 0.0.0.0 --port 8000
+          for i in $(seq 1 20); do curl -sf http://localhost:8000/health && break || sleep 2; done
+          curl -sf -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
+            -d '{"type_bien":"appartement","surface":62,"pieces":3,"surface_terrain":0,"longitude":2.37,"latitude":48.69}'
+      - name: Publier l'image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"

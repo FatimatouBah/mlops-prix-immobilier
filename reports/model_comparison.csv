@@ -1,0 +1,6 @@
+modele,mae,rmse,mediane_erreur,r2,mape
+reference_naive (mediane du prix au m2),68179,97682,49679,0.5683,0.2914
+regression_ridge,54573,84501,36531,0.6769,0.2333
+foret_aleatoire,42135,70888,24896,0.7726,0.1738
+gradient_boosting_defaut,42754,69612,26784,0.7808,0.1789
+gradient_boosting_regle,41741,69058,25130,0.7842,0.1734
