@@ -1,6 +1,19 @@
 services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.16.2
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////mlflow/mlflow.db --artifacts-destination /mlflow/artifacts --serve-artifacts
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    restart: unless-stopped
+
   app:
     build: .
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    depends_on:
+      - mlflow
     volumes:
       - ./src:/app/src
       - ./tests:/app/tests
@@ -10,7 +23,9 @@ services:
 
   api:
     build: .
-    command: uvicorn api:app --app-dir src --host 0.0.0.0 --port 8000
+    command: uvicorn api:app --app-dir src --host 0.0.0.0 --port 8000 --workers 2
+    environment:
+      OMP_NUM_THREADS: "1"
     ports:
       - "8000:8000"
     volumes:
@@ -19,3 +34,32 @@ services:
       - ./reports:/app/reports
       - ./models:/app/models
     restart: unless-stopped
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    command: ["bash", "-c", "airflow db migrate && (airflow users create --role Admin --username admin --password admin --firstname Admin --lastname Admin --email admin@example.com || true) && (airflow scheduler &) && exec airflow webserver"]
+    ports:
+      - "8080:8080"
+    # meme utilisateur que les autres conteneurs (root) : les fichiers de data/, models/ et reports/ restent ecrivables
+    user: "0:0"
+    environment:
+      HOME: /home/airflow
+      PYTHONUSERBASE: /home/airflow/.local
+      PATH: /home/airflow/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      - mlflow
+      - api
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/projet
+    restart: unless-stopped
+
+volumes:
+  mlflow_data:

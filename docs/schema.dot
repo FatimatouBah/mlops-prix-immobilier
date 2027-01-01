@@ -1,0 +1,50 @@
+digraph G {
+  rankdir=TB; fontname="Helvetica"; nodesep=0.45; ranksep=0.6; compound=true;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#145774", fillcolor="#E8F4FF", margin="0.2,0.12"];
+  edge [fontname="Helvetica", fontsize=10, color="#4B5258"];
+
+  dvf [label="Ventes immobilières DVF 2022-2025\n(data.gouv.fr, Essonne)", fillcolor="#C3FFFC"];
+  prep [label="prepare.py\nnettoyage : ventes de logements,\nvaleurs manquantes, aberrations"];
+  clean [label="dvf_clean.csv\n53 848 ventes", shape=cylinder, fillcolor="#3FDAD2"];
+
+  subgraph cluster_ml { label="Modèle et versionnage"; style="dashed"; color="#145774"; fontname="Helvetica";
+    train [label="train.py\n4 modèles comparés, réglage\ndu gradient boosting"];
+    mlflow [label="MLflow\nsuivi + registre de versions\nalias champion / précédent", fillcolor="#3FDAD2"];
+    reg [label="registry.py\npromote (si meilleur)\nrollback (retour arrière)"];
+    model [label="models/model.joblib\n(version en service)"];
+    train -> mlflow [label="nouvelle version"];
+    mlflow -> reg; reg -> model [label="copie"];
+  }
+
+  subgraph cluster_svc { label="Service (Docker)"; style="filled"; fillcolor="#F5FAFF"; color="#145774"; fontname="Helvetica";
+    api [label="API FastAPI (2 processus)\n/predict  /health  /model-info\nrechargement automatique du modèle"];
+    log [label="journal des prédictions", shape=note, fillcolor="#FFFFFF"];
+    api -> log;
+  }
+  client [label="Clients\n(documentation Swagger /docs)", fillcolor="#C3FFFC"];
+
+  subgraph cluster_af { label="Apache Airflow : DAG retrain_immo (un mois par exécution)"; style="filled"; fillcolor="#F5FAFF"; color="#145774"; fontname="Helvetica";
+    c [label="1. collecter\nrejoue les ventes du mois\nvers l'API"];
+    s [label="2. surveiller\nEvidently : erreur réelle\net dérive des données"];
+    d [label="3. décider\nalerte ?", shape=diamond, fillcolor="#FFF6DA", color="#9A6B00"];
+    r [label="4. réentraîner\ntrain.py sur les\n24 mois précédents"];
+    p [label="5. promouvoir\nregistry.py : seulement si\nmeilleur sur le mois écoulé"];
+    n [label="6. notifier\ncompte rendu + e-mail"];
+    c -> s -> d; d -> r [label="oui"]; d -> n [label="non", style=dashed]; r -> p -> n;
+  }
+  mail [label="E-mail d'alerte (Gmail)", fillcolor="#FFE9B0", color="#9A6B00"];
+
+  subgraph cluster_ci { label="CI/CD : GitHub Actions"; style="dashed"; color="#145774"; fontname="Helvetica";
+    git [label="git push"];
+    t [label="tests automatiques\n+ barrière de qualité\n(erreur ≤ 25 %, R² ≥ 0,60)"];
+    b [label="construction de l'image\n+ test de fumée"];
+    ghcr [label="image Docker publiée\n(GitHub Packages),\nprête à déployer", fillcolor="#3FDAD2"];
+    git -> t -> b -> ghcr;
+  }
+
+  dvf -> prep -> clean -> train;
+  client -> api [label="requêtes"];
+  model -> api [label="chargé"];
+  c -> api [label="requêtes"];
+  n -> mail [label="en cas d'alerte"];
+}

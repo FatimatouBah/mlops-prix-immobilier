@@ -1,0 +1,19 @@
+{
+  "mois": "2024-06",
+  "fenetre_mois": 1,
+  "n_ventes": 1085,
+  "version_modele": "v1",
+  "mape": 0.2039,
+  "seuil_mape": 0.1907,
+  "mape_test_reference": 0.1734,
+  "biais_moyen": 0.1144,
+  "mae": 41497,
+  "latence_mediane_ms": 145.1,
+  "part_colonnes_en_derive": 0.143,
+  "colonnes_en_derive": [
+    "prix_m2"
+  ],
+  "alerte_performance": true,
+  "alerte_derive": true,
+  "reentrainement_necessaire": true
+}

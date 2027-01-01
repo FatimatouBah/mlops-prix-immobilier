@@ -34,3 +34,18 @@ def test_predict_refuse_type_inconnu():
 def test_model_info():
     r = client.get("/model-info")
     assert r.status_code == 200 and "features" in r.json()
+
+
+def test_rechargement_automatique_du_modele(tmp_path, monkeypatch):
+    import shutil, time
+    copie = tmp_path / "model.joblib"
+    shutil.copy(api.MODEL_PATH, copie)
+    monkeypatch.setattr(api, "MODEL_PATH", str(copie))
+    api.etat.update(modele=None, mtime=None, verif=0.0)
+    assert client.get("/health").json()["status"] == "ok"
+    avant = api.etat["mtime"]
+    time.sleep(0.05)
+    os.utime(copie, None)          # le fichier est remplace par une nouvelle version
+    api.etat["verif"] = 0.0         # on n'attend pas les 2 s de verification
+    assert client.post("/predict", json=EXEMPLE).status_code == 200
+    assert api.etat["mtime"] != avant

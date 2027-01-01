@@ -1,6 +1,8 @@
 """API REST d'estimation du prix d'un logement (Essonne, donnees DVF)."""
 import json
 import os
+import queue
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Literal
@@ -40,33 +42,65 @@ class Estimation(BaseModel):
     version_modele: str
 
 
-def charger():
+CHAMPION_PATH = os.getenv("CHAMPION_PATH", "reports/champion.json")
+etat = {"modele": None, "mtime": None, "version": "aucun", "verif": 0.0}
+
+
+def nom_version(mtime):
+    if os.path.exists(CHAMPION_PATH):
+        with open(CHAMPION_PATH, encoding="utf-8") as f:
+            return "v%s" % json.load(f)["version"]
+    return datetime.fromtimestamp(mtime, timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+
+def modele_courant():
+    """Recharge le modele si le fichier a change (nouvelle version mise en service ou retour arriere)."""
+    if etat["modele"] is not None and time.monotonic() - etat["verif"] < 2:
+        return etat["modele"]
+    etat["verif"] = time.monotonic()
     if not os.path.exists(MODEL_PATH):
-        return None, "aucun"
-    modele = joblib.load(MODEL_PATH)
-    version = datetime.fromtimestamp(os.path.getmtime(MODEL_PATH), timezone.utc).strftime("%Y%m%d-%H%M%S")
-    return modele, version
+        return None
+    mtime = os.path.getmtime(MODEL_PATH)
+    if etat["mtime"] != mtime:
+        etat.update(modele=joblib.load(MODEL_PATH), mtime=mtime, version=nom_version(mtime))
+    return etat["modele"]
 
 
-modele, version_modele = charger()
+file_journal = queue.Queue()
+
+
+def ecrire_journal():
+    """Ecrit le journal des predictions en arriere-plan, pour ne pas ralentir les requetes."""
+    while True:
+        lignes = [file_journal.get()]
+        while not file_journal.empty() and len(lignes) < 200:
+            lignes.append(file_journal.get())
+        try:
+            os.makedirs(os.path.dirname(LOG_PATH) or ".", exist_ok=True)
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write("".join(json.dumps(l) + "\n" for l in lignes))
+        except OSError:
+            pass
+
+
+threading.Thread(target=ecrire_journal, daemon=True).start()
 
 
 def enregistrer(entree: dict, prix: float, duree_ms: float):
     """Garde une trace de chaque prediction : elle sert au suivi de la derive."""
-    os.makedirs(os.path.dirname(LOG_PATH) or ".", exist_ok=True)
-    ligne = {"ts": datetime.now(timezone.utc).isoformat(), **entree, "prediction": prix, "latence_ms": round(duree_ms, 2), "version_modele": version_modele}
-    with open(LOG_PATH, "a", encoding="utf-8") as f:
-        f.write(json.dumps(ligne) + "\n")
+    file_journal.put({"ts": datetime.now(timezone.utc).isoformat(), **entree, "prediction": prix, "latence_ms": round(duree_ms, 2), "version_modele": etat["version"]})
 
 
 @app.get("/health", summary="Etat du service")
 def health():
-    return {"status": "ok" if modele is not None else "modele_absent", "version_modele": version_modele}
+    charge = modele_courant() is not None
+    return {"status": "ok" if charge else "modele_absent", "version_modele": etat["version"]}
 
 
 @app.get("/model-info", summary="Informations sur le modele en service")
 def model_info():
-    infos = {"version_modele": version_modele, "features": FEATURES}
+    modele_courant()
+    infos = {"version_modele": etat["version"], "features": FEATURES}
     if os.path.exists(METRICS_PATH):
         with open(METRICS_PATH, encoding="utf-8") as f:
             m = json.load(f)
@@ -77,6 +111,7 @@ def model_info():
 
 @app.post("/predict", response_model=Estimation, summary="Estimer le prix d'un logement")
 def predict(logement: Logement):
+    modele = modele_courant()
     if modele is None:
         raise HTTPException(status_code=503, detail="Modele non charge")
     debut = time.perf_counter()
@@ -90,4 +125,4 @@ def predict(logement: Logement):
     }
     prix = float(modele.predict(pd.DataFrame([ligne], columns=FEATURES))[0])
     enregistrer(ligne, round(prix), (time.perf_counter() - debut) * 1000)
-    return Estimation(prix_estime=round(prix), prix_m2=round(prix / logement.surface), version_modele=version_modele)
+    return Estimation(prix_estime=round(prix), prix_m2=round(prix / logement.surface), version_modele=etat["version"])

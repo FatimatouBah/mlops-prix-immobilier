@@ -1,0 +1,3 @@
+mois,fenetre_mois,n_ventes,version_modele,mape,seuil_mape,mape_test_reference,biais_moyen,mae,latence_mediane_ms,part_colonnes_en_derive,colonnes_en_derive,alerte_performance,alerte_derive,reentrainement_necessaire
+2024-01,1,751,v1,0.2022,0.1907,0.1734,0.1087,41514,133.9,0.143,prix_m2,True,True,True
+2024-06,1,1085,v1,0.2039,0.1907,0.1734,0.1144,41497,145.1,0.143,prix_m2,True,True,True

@@ -5,3 +5,7 @@ __pycache__/
 .venv/
 .env
 *.zip
+models/candidate.joblib
+reports/candidate_metrics.json
+reports/monitoring/*.html
+build.log

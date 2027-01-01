@@ -1,5 +1,9 @@
 {
   "algorithme": "HistGradientBoostingRegressor (cible en log)",
+  "fenetre_entrainement": [
+    "2022-06-01",
+    "2024-05-31"
+  ],
   "features": [
     "surface_reelle_bati",
     "nombre_pieces_principales",
@@ -11,41 +15,42 @@
   "meilleurs_parametres": {
     "min_samples_leaf": 10,
     "max_leaf_nodes": 63,
-    "max_iter": 400,
-    "learning_rate": 0.05,
+    "max_iter": 600,
+    "learning_rate": 0.08,
     "l2_regularization": 0.0
   },
   "test_reference_2022_2023": {
-    "mae": 41741,
-    "rmse": 69058,
-    "mediane_erreur": 25130,
-    "r2": 0.7842,
-    "mape": 0.1734
+    "mae": 41534,
+    "rmse": 68036,
+    "mediane_erreur": 26075,
+    "r2": 0.7863,
+    "mape": 0.1713
   },
   "production_simulee": {
     "2024": {
-      "mae": 42871,
-      "rmse": 66926,
-      "mediane_erreur": 27117,
-      "r2": 0.7455,
-      "mape": 0.2029
+      "mae": 42313,
+      "rmse": 65338,
+      "mediane_erreur": 26912,
+      "r2": 0.7611,
+      "mape": 0.196
     },
     "2025": {
-      "mae": 43240,
-      "rmse": 71557,
-      "mediane_erreur": 27402,
-      "r2": 0.7432,
-      "mape": 0.1892
+      "mae": 42597,
+      "rmse": 69882,
+      "mediane_erreur": 26697,
+      "r2": 0.7551,
+      "mape": 0.1851
     }
   },
   "importance_des_variables": {
-    "surface_reelle_bati": 46077.1,
-    "surface_terrain": 26524.8,
-    "latitude": 26518.8,
-    "est_maison": 13175.9,
-    "longitude": 10938.4,
-    "nombre_pieces_principales": 2402.9
+    "surface_reelle_bati": 45165.4,
+    "latitude": 25903.4,
+    "surface_terrain": 23550.5,
+    "est_maison": 11814.8,
+    "longitude": 10177.5,
+    "nombre_pieces_principales": 1557.5
   },
-  "n_train": 23496,
-  "n_test": 5875
+  "n_train": 21505,
+  "n_test": 5377,
+  "version_mlflow": 5
 }
