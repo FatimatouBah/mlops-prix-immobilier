@@ -43,7 +43,7 @@ Requête :
 Réponse (valeurs données à titre d'exemple) :
 
 ```json
-{"prix_estime": 201801, "prix_m2": 3255, "version_modele": "v5"}
+{"prix_estime": 196668, "prix_m2": 3172, "version_modele": "v5"}
 ```
 
 Exemple avec curl :
